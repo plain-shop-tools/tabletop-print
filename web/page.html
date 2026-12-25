@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabletop Print</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<main class="bench">
+	<section class="panel" aria-label="Print options">
+		<header>
+			<h1>Tabletop Print</h1>
+			<p>Battle maps and paper minis at true scale, on your own printer.</p>
+			<fieldset class="switch">
+				<legend class="hidden">What to print</legend>
+				<label><input type="radio" name="mode" value="map" checked><span>Battle map</span></label>
+				<label><input type="radio" name="mode" value="minis"><span>Paper minis</span></label>
+			</fieldset>
+		</header>
+		<div class="scroll">
+			<input type="file" id="file" accept="image/*" multiple class="hidden" tabindex="-1" aria-hidden="true">
+			<div id="map">
+				<div class="source"><button type="button" class="plain" id="pick-map">Choose a map</button><span id="map-name"></span></div>
+				<div class="field"><label for="squares">Squares across</label><input id="squares" type="number" min="1" max="500" step="any" inputmode="decimal" aria-describedby="squares-note"></div>
+				<p class="note" id="squares-note"></p>
+				<div class="field"><label for="paper">Paper</label><select id="paper"></select></div>
+				<div class="field"><label for="turn">Direction</label><select id="turn"><option value="auto">Fewest pages</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+				<label class="tick"><input type="checkbox" id="grid"><span>Draw a grid on the map</span></label>
+				<label class="tick"><input type="checkbox" id="plan"><span>First page shows how the pages fit together</span></label>
+				<details><summary>Margins and square size</summary>
+					<div class="field"><label for="square">Square, mm</label><input id="square" type="number" min="5" max="100" step="any" inputmode="decimal"></div>
+					<p class="note">25.4 is one inch, the usual size for minis.</p>
+					<div class="field"><label for="margin">Margin, mm</label><input id="margin" type="number" min="0" max="30" step="any" inputmode="decimal"></div>
+					<div class="field"><label for="overlap">Glue strip, mm</label><input id="overlap" type="number" min="0" max="30" step="any" inputmode="decimal"></div>
+					<label class="tick"><input type="checkbox" id="whole"><span>End pages on grid lines</span></label>
+				</details>
+			</div>
+			<div id="minis" hidden>
+				<div class="source"><button type="button" class="plain" id="pick-minis">Add pictures</button><span id="minis-note"></span></div>
+				<ul id="list"></ul>
+				<div class="field"><label for="style">Kind</label><select id="style"><option value="standee">Standing, fold in half</option><option value="flat">Flat round tokens</option></select></div>
+				<div class="field"><label for="paper2">Paper</label><select id="paper2"></select></div>
+				<div class="pro">
+					<p id="pro-text"></p>
+					<label class="tick"><input type="checkbox" id="numbers"><span>Number each mini</span></label>
+					<div class="field"><label for="color">Base color</label><select id="color"><option value="">Plain</option><option value="#b3261e">Red</option><option value="#1f4e9e">Blue</option><option value="#1e6b3a">Green</option><option value="#e0a800">Yellow</option><option value="#5b2a86">Purple</option><option value="#222222">Black</option></select></div>
+					<div id="buy"><a id="shop" target="_blank" rel="noopener">Get a Pro key, $6 once</a>
+						<form id="key-form"><label for="key">Have a key?</label><input id="key" autocomplete="off" spellcheck="false"><button type="submit" class="plain">Use key</button></form>
+						<p class="note" id="key-note" role="status"></p></div>
+				</div>
+			</div>
+		</div>
+		<footer>
+			<p id="summary" aria-live="polite"></p>
+			<p id="problem" role="alert"></p>
+			<button type="button" id="save">Save PDF</button>
+			<p class="note">Your pictures stay on this device.</p>
+		</footer>
+	</section>
+	<section class="mat" id="mat" aria-label="Pages"><div id="pages"></div><p id="more"></p></section>
+</main>
+<script>/*JS*/</script>
+</body>
+</html>
