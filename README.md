@@ -2,6 +2,8 @@
 
 Print battle maps from your vault at true scale, one inch to a square, and turn token art into paper minis. Tabletop Print saves a PDF next to your picture. Everything happens on your device.
 
+No Obsidian? [Use Tabletop Print in your browser](https://plain-shop-tools.itch.io/tabletop-print).
+
 ![Choosing which pages of a map to print](docs/map.png)
 
 ## Print a map
