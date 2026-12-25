@@ -1,0 +1,40 @@
+// Drives the plugin inside a running Obsidian (remote debugging on port 9333).
+const { chromium } = require('/opt/node-tools/node_modules/playwright'); const fs = require('fs'); const assert = require('assert');
+const V = '/tmp/testvault', D = V + '/.obsidian/plugins/tabletop-print', KEY = fs.readFileSync(__dirname + '/../private/key.txt', 'utf8').trim();
+fs.mkdirSync(D, { recursive: true }); fs.mkdirSync(V + '/maps/heroes', { recursive: true });
+for (const f of ['main.js', 'manifest.json', 'styles.css']) fs.copyFileSync(__dirname + '/../' + f, D + '/' + f);
+const only = process.argv[2];
+fs.rmSync(D + '/data.json', { force: true });
+for (const f of fs.readdirSync(V + '/maps')) if (f.endsWith('.pdf')) fs.unlinkSync(V + '/maps/' + f);
+for (const f of fs.readdirSync(V + '/maps/heroes')) if (f.endsWith('.pdf')) fs.unlinkSync(V + '/maps/heroes/' + f);
+for (const f of fs.readdirSync('/tmp/tp-img')) fs.copyFileSync('/tmp/tp-img/' + f, V + (f.startsWith('hero') ? '/maps/heroes/' : '/maps/') + f);
+fs.writeFileSync(V + '/maps/broken.png', 'not a picture'); fs.writeFileSync(V + '/.obsidian/community-plugins.json', '["tabletop-print"]');
+(async () => {
+	const b = await chromium.connectOverCDP('http://127.0.0.1:9333'), p = b.contexts()[0].pages()[0], errors = [];
+	p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+	await p.reload(); await p.waitForFunction(() => window.app?.workspace?.layoutReady && window.app.plugins.plugins['tabletop-print'], null, { timeout: 20000 });
+	const plug = f => p.evaluate(f => { const a = window.app; return a.plugins.plugins['tabletop-print'].printMap(a.vault.getAbstractFileByPath(f)); }, f);
+	const wait = async f => { for (let i = 0; i < 60 && !fs.existsSync(f); i++) await p.waitForTimeout(100); await p.waitForTimeout(250); assert(fs.existsSync(f), 'missing ' + f); };
+	const modal = p.locator('.ttp-modal'), sum = () => modal.locator('.ttp-summary').innerText(), sq = () => modal.locator('.ttp-squares').inputValue();
+	p.setDefaultTimeout(6000);
+	const step = async (n, f) => { if (only && !new RegExp(only).test(n)) return; try { await f(); console.log('ok  ', n); } catch (e) { console.log('FAIL', n, e.message.slice(0, 300)); process.exitCode = 1; await p.screenshot({ path: '/tmp/tp-pdf/fail.png' }); await p.keyboard.press('Escape'); } };
+	await step('size from file name, skip a page, save', async () => {
+		await plug('maps/crypt 30x20.jpg'); await modal.waitFor(); assert.equal(await sq(), '30'); assert.match(await sum(), /^9 pages, landscape/);
+		const box = await modal.locator('canvas').boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); assert.match(await sum(), /^8 pages/);
+		await p.screenshot({ path: '/tmp/tp-pdf/ui-map.png' });
+		await modal.getByRole('button', { name: 'Save PDF' }).click(); await wait(V + '/maps/crypt 30x20 - print.pdf'); });
+	await step('grid found in a picture', async () => { await plug('maps/tower.png'); await modal.waitFor(); assert.equal(await sq(), '24'); await p.keyboard.press('Escape'); });
+	await step('no grid: asks for squares, then draws one', async () => { await plug('maps/no grid.jpg'); await modal.waitFor(); assert.equal(await sq(), ''); assert(await modal.getByRole('button', { name: 'Save PDF' }).isDisabled());
+		await modal.locator('.ttp-squares').fill('20'); await modal.locator('.checkbox-container').first().click(); await modal.getByRole('button', { name: 'Save PDF' }).click(); await wait(V + '/maps/no grid - print.pdf'); });
+	await step('rotated phone photo is upright', async () => { await plug('maps/turned.jpg'); await modal.waitFor(); await modal.locator('.ttp-squares').fill('12'); await modal.getByRole('button', { name: 'Save PDF' }).click(); await wait(V + '/maps/turned - print.pdf'); });
+	await step('broken picture gives a message', async () => { await plug('maps/broken.png'); await p.locator('.notice', { hasText: "can't be opened" }).waitFor({ timeout: 4000 }); });
+	const minis = () => p.evaluate(() => { const a = window.app; a.plugins.plugins['tabletop-print'].printMinis(a.vault.getAbstractFileByPath('maps/heroes').children.filter(f => f.extension === 'png')); });
+	await step('free minis: 8 allowed, 9 not, extras off', async () => { await minis(); await modal.waitFor(); const n = modal.locator('.ttp-minis input'); await n.nth(0).fill('6'); assert.match(await sum(), /^8 minis/);
+		assert(!await modal.getByRole('button', { name: 'Save PDF' }).isDisabled()); await n.nth(0).fill('7'); assert.match(await sum(), /free version/); assert(await modal.getByRole('button', { name: 'Save PDF' }).isDisabled());
+		await p.screenshot({ path: '/tmp/tp-pdf/ui-minis.png' }); await n.nth(0).fill('6'); await modal.getByRole('button', { name: 'Save PDF' }).click(); await wait(V + '/maps/heroes/Paper minis.pdf'); });
+	const setKey = async k => { await p.evaluate(() => { const s = window.app.setting; s.open(); s.openTabById('tabletop-print'); }); await p.waitForTimeout(700); /* Settings open in a window of their own. */ let w = p; for (const q of b.contexts()[0].pages()) if (await q.getByPlaceholder('TTP-').count()) w = q; const i = w.getByPlaceholder('TTP-'); await i.fill(k); await p.waitForTimeout(300); await w.screenshot({ path: '/tmp/tp-pdf/ui-settings.png' }); const t = await w.locator('.vertical-tab-content').innerText(); await p.evaluate(() => window.app.setting.close()); return t; };
+	await step('wrong key refused, right key works and is kept', async () => { assert.match(await setKey('TTP-NOPE'), /does not match/); assert.match(await setKey(' ' + KEY.toLowerCase() + ' '), /Pro is on/); await p.reload(); await p.waitForFunction(() => window.app?.workspace?.layoutReady && window.app.plugins?.plugins['tabletop-print']?.pro === true && window.app.vault.getAbstractFileByPath('maps/heroes'), null, { timeout: 15000 }); });
+	await step('Pro: 40 numbered minis', async () => { await minis(); await modal.waitFor(); await modal.locator('.checkbox-container').first().click(); await modal.locator('select:not(.is-measuring)').nth(1).selectOption('#1f4e9e'); await modal.locator('.ttp-minis input').nth(0).fill('38'); assert.match(await sum(), /^40 minis/); await modal.getByRole('button', { name: 'Save PDF' }).click(); await wait(V + '/maps/heroes/Paper minis 2.pdf'); });
+	await step('large map: 9000 by 6000 pixels', async () => { const t = Date.now(); await plug('maps/large 60x40.png'); await modal.waitFor({ timeout: 20000 }); const o = Date.now() - t; assert.match(await sum(), /^\d+ pages/); await modal.getByRole('button', { name: 'Save PDF' }).click(); await wait(V + '/maps/large 60x40 - print.pdf'); console.log('     opened in', o, 'ms, saved in', Date.now() - t - o, 'ms', fs.statSync(V + '/maps/large 60x40 - print.pdf').size, 'bytes'); });
+	console.log('errors in the app:', errors.filter(e => !/ERR_|update|releases/.test(e))); process.exit();
+})().catch(e => { console.log('CRASH', e.message); process.exit(1); });

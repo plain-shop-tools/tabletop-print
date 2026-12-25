@@ -1,0 +1,10 @@
+.ttp-modal { width: min(960px, 94vw); }
+.ttp-columns { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.2fr); gap: var(--size-4-6); align-items: start; }
+.ttp-preview canvas { display: block; max-width: 100%; max-height: 56vh; margin-inline: auto; border-radius: var(--radius-s); cursor: pointer; }
+.ttp-summary { margin-block: var(--size-4-3); color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.ttp-squares { width: 6em; }
+.ttp-minis { max-height: 40vh; overflow-y: auto; }
+.ttp-minis input[type='number'] { width: 5em; }
+.ttp-thumb { width: 40px; height: 40px; object-fit: contain; margin-inline-end: var(--size-4-3); }
+.ttp-wrong { border-color: var(--text-error) !important; }
+@media (max-width: 700px) { .ttp-columns { grid-template-columns: 1fr; } }
