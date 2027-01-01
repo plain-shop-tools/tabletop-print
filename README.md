@@ -29,6 +29,10 @@ Map printing is free, with no limit on pages. Paper minis are free for up to 8 i
 
 **Pro** is a one-time purchase of US$6. It prints up to 500 minis in one PDF, numbers them, and colors their bases. [Get Pro](https://www.getly.store/store/daniel-studio-my2uqdsc), then paste the key into **Settings → Tabletop Print**.
 
+## Need your own plugin or tool?
+
+I also take small paid jobs: [a custom Obsidian plugin](https://www.getly.store/services/custom-obsidian-plugin-built-changed-or-fixed), from US$25, or [an offline tool that runs in your browser](https://www.getly.store/services/custom-offline-tool-that-runs-in-your-browser), from US$20. Getly holds your payment until you accept the work. I write the code with an AI assistant and test it before I send it.
+
 ## Privacy
 
 The plugin makes no network requests, collects nothing and needs no account. The Pro key is checked on your device. The **Get Pro** link opens your browser only when you click it.
