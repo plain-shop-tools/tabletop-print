@@ -41,11 +41,11 @@ jobs:
           from=https://github.com/obsidianmd/obsidian-releases/releases/download/v$OBSIDIAN
           mkdir -p "$RUNNER_TEMP/obsidian"; cd "$RUNNER_TEMP/obsidian"
           case "$RUNNER_OS" in
-            Windows) curl -sSLfo setup.exe "$from/Obsidian-$OBSIDIAN.exe"
+            Windows) date; curl -sSLfo setup.exe "$from/Obsidian-$OBSIDIAN.exe"
               # Waits for the installer only: it opens Obsidian at the end.
-              powershell -Command '$p = Start-Process ./setup.exe /S -PassThru; if (-not $p.WaitForExit(240000)) { exit 1 }'
+              date; powershell -Command '$p = Start-Process ./setup.exe /S -PassThru; if (-not $p.WaitForExit(240000)) { exit 1 }'
               sleep 5; taskkill //F //IM Obsidian.exe || true
-              program=$(find "$(cygpath "$LOCALAPPDATA")" "/c/Program Files" -name Obsidian.exe -not -path '*/Temp/*' 2>/dev/null | head -1 || true); program=$(cygpath -m "$program") ;;
+              date; for d in "$LOCALAPPDATA/Programs/Obsidian" "$LOCALAPPDATA/Obsidian" "C:/Program Files/Obsidian"; do if [ -f "$d/Obsidian.exe" ]; then program=$(cygpath -m "$d/Obsidian.exe"); fi; done ;;
             macOS) curl -sSLfo app.dmg "$from/Obsidian-$OBSIDIAN.dmg"
               hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disk" app.dmg; cp -R disk/Obsidian.app .; hdiutil detach -quiet disk
               program="$PWD/Obsidian.app/Contents/MacOS/Obsidian" ;;
