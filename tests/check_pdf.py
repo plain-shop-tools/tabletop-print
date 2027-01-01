@@ -1,12 +1,12 @@
-# Renders the PDF at 254 dpi (10 px = 1 mm) and rebuilds the map from its pages.
+# Run after npm test; needs Pillow and poppler. Renders the PDF at 254 dpi (10 px = 1 mm) and rebuilds the map from its pages.
 import subprocess, sys, glob, os
 from PIL import Image, ImageChops, ImageStat
-os.makedirs('/tmp/tp-pdf/r', exist_ok=True)
-for f in glob.glob('/tmp/tp-pdf/r/*'): os.remove(f)
-subprocess.run(['pdftoppm','-r','254','-png','/tmp/tp-pdf/map.pdf','/tmp/tp-pdf/r/p'],check=True)
-pages=[Image.open(f).convert('RGB') for f in sorted(glob.glob('/tmp/tp-pdf/r/p*.png'))]
+HERE=os.path.dirname(os.path.abspath(__file__)); T=os.path.join(HERE,'..','build','test'); R=os.path.join(T,'r'); os.makedirs(R, exist_ok=True)
+for f in glob.glob(R+'/*'): os.remove(f)
+subprocess.run(['pdftoppm','-r','254','-png',T+'/map.pdf',R+'/p'],check=True)
+pages=[Image.open(f).convert('RGB') for f in sorted(glob.glob(R+'/p*.png'))]
 print('pages',len(pages),pages[0].size)
-src=Image.open('/tmp/tp-img/crypt 30x20.jpg').convert('RGB'); W,H=pages[0].size
+src=Image.open(HERE+'/images/crypt 30x20.jpg').convert('RGB'); W,H=pages[0].size
 land=W>H; pw,ph=(297,210) if land else (210,297); room=lambda a:int((a-16-8)//25.4)*25.4
 sx,sy=room(pw),room(ph); mw,mh=30*25.4,20*25.4
 import math
@@ -25,8 +25,8 @@ for r in range(rows):
 print('worst page difference',round(worst,2),'pages used',i,'of',len(pages))
 
 # Measures the printed lines at 20 px to the millimetre: the box on the plan and the ruler on a page.
-subprocess.run(['pdftoppm','-r','508','-gray','-png','-f','1','-l','2','/tmp/tp-pdf/map.pdf','/tmp/tp-pdf/r/big'],check=True)
-plan,page=[Image.open(f).convert('L') for f in sorted(glob.glob('/tmp/tp-pdf/r/big*.png'))]
+subprocess.run(['pdftoppm','-r','508','-gray','-png','-f','1','-l','2',T+'/map.pdf',R+'/big'],check=True)
+plan,page=[Image.open(f).convert('L') for f in sorted(glob.glob(R+'/big*.png'))]
 def runs(im,box,least):
   """Longest dark run in each pixel row of the box, in mm."""
   a=im.crop([round(v*20) for v in box]).point(lambda v:255 if v<128 else 0); w,h=a.size; px=a.load(); best=0

@@ -29,6 +29,9 @@ export interface MapLayout {
 	stepX: number; stepY: number; overlap: number;
 	cols: number; rows: number; tiles: Tile[];
 }
+type Plan = Omit<MapLayout, 'tiles'> & { roomW: number; roomH: number };
+/** Pages of the map in one PDF. The page with the plan comes on top. */
+export const MOST_PAGES = 400;
 
 /** A, B … Z, AA, AB … */
 export function columnName(i: number): string {
@@ -47,7 +50,8 @@ function count(length: number, stepMm: number, room: number, overlap: number): n
 	return length <= room + 1e-6 ? 1 : Math.ceil((length - overlap) / stepMm - 1e-6);
 }
 
-function build(o: MapOptions, aspect: number, landscape: boolean): MapLayout {
+/** Counts the pages without making them, so that an impossible map costs no memory. */
+function measure(o: MapOptions, aspect: number, landscape: boolean): Plan {
 	const p = PAPERS[o.paper];
 	const pageW = landscape ? p.h : p.w, pageH = landscape ? p.w : p.h;
 	const roomW = pageW - 2 * o.marginMm, roomH = pageH - 2 * o.marginMm;
@@ -55,16 +59,19 @@ function build(o: MapOptions, aspect: number, landscape: boolean): MapLayout {
 	const stepX = step(roomW, o.overlapMm, o.squareMm, o.wholeSquares);
 	const stepY = step(roomH, o.overlapMm, o.squareMm, o.wholeSquares);
 	const cols = count(mapW, stepX, roomW, o.overlapMm), rows = count(mapH, stepY, roomH, o.overlapMm);
+	return { pageW, pageH, margin: o.marginMm, metric: !!p.metric, mapW, mapH, stepX, stepY, overlap: o.overlapMm, cols, rows, roomW, roomH };
+}
+function cut({ roomW, roomH, ...l }: Plan): MapLayout {
 	const tiles: Tile[] = [];
-	for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-		const x = col * stepX, y = row * stepY;
+	for (let row = 0; row < l.rows; row++) for (let col = 0; col < l.cols; col++) {
+		const x = col * l.stepX, y = row * l.stepY;
 		tiles.push({
 			col, row, label: columnName(col) + String(row + 1), x, y,
-			w: Math.min(cols === 1 ? roomW : stepX + o.overlapMm, mapW - x),
-			h: Math.min(rows === 1 ? roomH : stepY + o.overlapMm, mapH - y),
+			w: Math.min(l.cols === 1 ? roomW : l.stepX + l.overlap, l.mapW - x),
+			h: Math.min(l.rows === 1 ? roomH : l.stepY + l.overlap, l.mapH - y),
 		});
 	}
-	return { pageW, pageH, margin: o.marginMm, metric: !!p.metric, mapW, mapH, stepX, stepY, overlap: o.overlapMm, cols, rows, tiles };
+	return { ...l, tiles };
 }
 
 export function checkMapOptions(o: MapOptions): string | null {
@@ -80,10 +87,10 @@ export function layoutMap(o: MapOptions, imageW: number, imageH: number): MapLay
 	const bad = checkMapOptions(o);
 	if (bad) throw new Error(bad);
 	const aspect = imageH / imageW;
-	const portrait = build(o, aspect, false), landscape = build(o, aspect, true);
-	if (o.orientation === 'portrait') return portrait;
-	if (o.orientation === 'landscape') return landscape;
-	return landscape.tiles.length < portrait.tiles.length ? landscape : portrait;
+	const portrait = measure(o, aspect, false), landscape = measure(o, aspect, true), pages = (l: Plan): number => l.cols * l.rows;
+	const best = o.orientation === 'landscape' || (o.orientation === 'auto' && pages(landscape) < pages(portrait)) ? landscape : portrait;
+	if (!(pages(best) <= MOST_PAGES)) throw new Error(`That makes ${pages(best)} pages. One PDF holds up to ${MOST_PAGES}. Check the number of squares, or cut the map into parts.`);
+	return cut(best);
 }
 
 /** Reads a grid size such as "crypt 30x20.jpg" or "inn_[22x34].png" when it matches the picture's shape. */
@@ -131,7 +138,8 @@ export function cleanRow(r: Partial<Record<keyof MiniRow, unknown>>): MiniRow {
 export interface Mini { image: number; squares: number; label: string; color: string }
 /** Turns the list into single minis. Without Pro they have no labels and no colors. */
 export function expandMinis(rows: (MiniRow & { image: number })[], numbers: boolean, pro: boolean): Mini[] {
-	const minis: Mini[] = [];
+	const minis: Mini[] = [], all = rows.reduce((sum, r) => sum + r.copies, 0);
+	if (all > MOST_MINIS) throw new Error(`${all} minis. One PDF holds up to ${MOST_MINIS}.`);
 	for (const r of rows) {
 		const label = pro ? r.label.trim() : '';
 		// The fonts built into every PDF reader hold Latin letters only.

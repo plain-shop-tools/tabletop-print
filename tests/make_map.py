@@ -1,7 +1,7 @@
-# Draws test pictures: a floor map with a known grid, a phone-style rotated photo, and token art.
+# Draws the pictures in tests/images (needs Pillow): a floor map with a known grid, a phone-style rotated photo, and token art.
 import sys, random, os
 from PIL import Image, ImageDraw
-out = sys.argv[1]; os.makedirs(out, exist_ok=True); random.seed(4)
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images'); os.makedirs(out, exist_ok=True); random.seed(4)
 def floor(cols, rows, px, line, name, noise=True):
     im = Image.new('RGB', (cols*px, rows*px), (120, 108, 92)); d = ImageDraw.Draw(im)
     if noise:

@@ -1,0 +1,59 @@
+name: Tests
+on:
+  push:
+    branches: [main, 'release-*']
+  pull_request:
+permissions:
+  contents: read
+env:
+  OBSIDIAN: 1.16.2
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npx playwright install chromium webkit
+      - name: Browser version in Chromium
+        run: npm run test:web
+      - name: Browser version in WebKit, the engine of Safari
+        if: runner.os == 'macOS'
+        run: BROWSER=webkit npm run test:web
+      - name: Get Obsidian
+        run: |
+          from=https://github.com/obsidianmd/obsidian-releases/releases/download/v$OBSIDIAN
+          mkdir -p "$RUNNER_TEMP/obsidian"; cd "$RUNNER_TEMP/obsidian"
+          case "$RUNNER_OS" in
+            Windows) curl -sSLfo setup.exe "$from/Obsidian-$OBSIDIAN.exe"
+              powershell -Command "Start-Process -Wait ./setup.exe /S"
+              program=$(find "$(cygpath "$LOCALAPPDATA")" "/c/Program Files" -name Obsidian.exe -not -path '*/Temp/*' 2>/dev/null | head -1 || true); program=$(cygpath -m "$program") ;;
+            macOS) curl -sSLfo app.dmg "$from/Obsidian-$OBSIDIAN.dmg"
+              hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disk" app.dmg; cp -R disk/Obsidian.app .; hdiutil detach -quiet disk
+              program="$PWD/Obsidian.app/Contents/MacOS/Obsidian" ;;
+            Linux) curl -sSLf "$from/obsidian-$OBSIDIAN.tar.gz" | tar xz
+              program="$PWD/obsidian-$OBSIDIAN/obsidian" ;;
+          esac
+          ls -l "$program"; echo "PROGRAM=$program" >> "$GITHUB_ENV"
+      - name: Plugin in Obsidian
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:obsidian -- "$PROGRAM"
+      - name: Keep the pictures and PDFs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: build/test
+          retention-days: 14

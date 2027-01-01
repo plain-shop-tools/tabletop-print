@@ -9,7 +9,7 @@ import knight from './samples/Knight.png';
 import skeleton from './samples/Skeleton.png';
 import wizard from './samples/Wizard.png';
 
-const MOST_PAGES = 400, SHOWN = 12, BASE = 8, STORE = 'tabletop-print';
+const SHOWN = 12, BASE = 8, STORE = 'tabletop-print';
 const SHOP = 'https://www.getly.store/product/tabletop-print-pro-numbered-paper-minis-from-your-own-token-art-obsidian-plugin-';
 interface Saved { paper: PaperId; orientation: Orientation; squareMm: number; marginMm: number; overlapMm: number; wholeSquares: boolean; plan: boolean; key: string }
 const saved: Saved = { paper: navigator.language === 'en-US' ? 'letter' : 'a4', orientation: 'auto', squareMm: INCH, marginMm: 8, overlapMm: 8, wholeSquares: true, plan: true, key: '' };
@@ -41,7 +41,6 @@ function planMap(): { text: string; ok: boolean } {
 	$('squares-note').textContent = countNote(guess?.squares === squares ? guess.from : null, squares, map.bitmap.width, map.bitmap.height);
 	let l: MapLayout;
 	try { l = layoutMap({ squares, squareMm: saved.squareMm, paper: saved.paper, orientation: saved.orientation, marginMm: saved.marginMm, overlapMm: saved.overlapMm, wholeSquares: saved.wholeSquares }, map.bitmap.width, map.bitmap.height); } catch (e) { return { text: (e as Error).message, ok: false }; }
-	if (l.tiles.length > MOST_PAGES) return { text: `That makes ${l.tiles.length} pages. Check the number of squares.`, ok: false };
 	layout = l;
 	const n = l.tiles.length - skip.size, metric = saved.paper === 'a4' || saved.paper === 'a3', size = (mm: number): string => metric ? `${Math.round(mm / 10)} cm` : `${Math.round(mm / INCH)} in`;
 	if (!n) return { text: 'Every page is left out. Click a page to bring it back.', ok: false };

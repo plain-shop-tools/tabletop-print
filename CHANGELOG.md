@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1
+
+Fixed
+- The number of pages is checked before the pages are planned. A wrong number of squares could make the plugin or the browser version plan up to a million pages before it refused them. Now it refuses at once.
+- The same check for minis: a list of more than 500 is refused before it is laid out.
+
+Clearer
+- The message about too many pages names the limit, 400 pages of a map in one PDF, and says what to do. The README names it too.
+
+For developers
+- The tests run on any computer: no fixed paths, test pictures in `tests/images`, and a test key instead of the real one.
+- New checks: page size, scale and measuring line on all five papers, damaged pictures, and the phone layout.
+
 ## 0.2.0
 
 New for everyone

@@ -83,7 +83,6 @@ export class MapModal extends Modal {
 		let problem = '';
 		try { this.layout = layoutMap(this.options(), width, height); } catch (e) { this.layout = null; problem = (e as Error).message; }
 		const l = this.layout, pages = l ? l.tiles.length - this.skip.size : 0;
-		if (l && l.tiles.length > 400) { problem = `That makes ${l.tiles.length} pages. Check the number of squares.`; this.layout = null; }
 		this.button.disabled = this.busy || !this.layout || pages === 0;
 		if (this.layout && l) {
 			const unit = l.pageW > l.pageH ? 'landscape' : 'portrait', size = (mm: number): string => (this.saved.paper === 'a4' || this.saved.paper === 'a3') ? `${Math.round(mm / 10)} cm` : `${Math.round(mm / INCH)} in`;

@@ -1,13 +1,13 @@
 // Draws the itch.io cover and screenshots from the running tool: node web/pictures.cjs
-const { chromium } = require('/opt/node-tools/node_modules/playwright'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const out = path.join(__dirname, '../docs/web'), art = n => `data:image/png;base64,${fs.readFileSync(path.join(__dirname, `samples/${n}.png`)).toString('base64')}`;
 const font = w => `data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, `fonts/barlow-latin-${w}-normal.woff2`)).toString('base64')}`;
-const KEY = fs.readFileSync(path.join(__dirname, '../private/key.txt'), 'utf8').trim();
+const { out: temp, TEST_KEY: KEY, withTestKey } = require('../tests/tools.cjs'), page = path.join(temp, 'page.html'); fs.writeFileSync(page, withTestKey(fs.readFileSync(path.join(__dirname, 'dist/index.html'), 'utf8')));
 const stand = (n, x, y, w, turn) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;transform:rotate(${turn}deg)"><div style="position:absolute;left:7%;bottom:-14px;width:104%;height:46px;background:#0b2f28;opacity:.55;filter:blur(9px)"></div><div style="position:relative;background:#fff;border:2px solid #222;height:${w * 1.3}px;display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box"><img src="${art(n)}" style="height:92%"></div><div style="position:relative;height:${w * .26}px;background:#ededed;border:2px solid #222;border-top:0;box-sizing:border-box;transform:perspective(420px) rotateX(38deg);transform-origin:top"></div></div>`;
 (async () => {
 	fs.mkdirSync(out, { recursive: true });
 	const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1180, height: 760 }, deviceScaleFactor: 2, locale: 'en-GB' }), p = await c.newPage();
-	await p.goto('file://' + path.join(__dirname, 'dist/index.html')); await p.waitForSelector('#pages button'); await p.waitForTimeout(500);
+	await p.goto(require('url').pathToFileURL(page).href); await p.waitForSelector('#pages button'); await p.waitForTimeout(500);
 	await p.screenshot({ path: out + '/screen-map.png' });
 	const first = await p.locator('#pages canvas').evaluateAll(all => all.slice(0, 3).map(x => x.toDataURL()));
 	await p.getByText('Paper minis', { exact: true }).click(); await p.waitForTimeout(400); await p.screenshot({ path: out + '/screen-minis.png' });

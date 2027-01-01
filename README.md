@@ -28,7 +28,7 @@ Select pictures in the file list, or right-click a folder, and choose **Print as
 
 ## What costs money
 
-Map printing is free, with no limit on pages. Paper minis are free for up to 8 in one PDF.
+Map printing is free, for as many maps and PDFs as you like. One PDF holds up to 400 pages of a map, with or without Pro; that is a technical limit, so cut a bigger map into parts. Paper minis are free for up to 8 in one PDF, and you can save as many PDFs as you like.
 
 **Pro** is a one-time purchase of US$6, for paper minis only. It adds:
 
