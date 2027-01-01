@@ -1,7 +1,7 @@
 // Starts Obsidian on its own: a new vault and a new profile in the temporary folder, so your vaults and settings are never touched.
 const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), { root, TEST_KEY, withTestKey } = require('./tools.cjs');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tabletop-print-')), V = path.join(home, 'vault'), profile = path.join(home, 'profile'), PORT = 9333;
-let app;
+let app, link;
 
 async function start(program, settings) {
 	if (!program || !fs.existsSync(program)) throw new Error('Give the path to the Obsidian program.');
@@ -21,6 +21,7 @@ async function start(program, settings) {
 		try { b ??= await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`); } catch { continue; }
 		for (const q of b.contexts()[0].pages()) if (await q.evaluate(() => !!window.app?.workspace?.layoutReady).catch(() => false)) p = q;
 	}
+	link = b;
 	if (!p) throw new Error('Obsidian did not open the vault.');
 	const where = await p.evaluate(() => window.app.vault.adapter.getBasePath());
 	if (fs.realpathSync(where) !== fs.realpathSync(V)) throw new Error(`Obsidian opened another vault: ${where}`);
@@ -30,6 +31,8 @@ async function start(program, settings) {
 }
 /** Closes the Obsidian that start() opened and deletes its vault and profile. */
 async function close() {
+	// Let go first: Obsidian may ask something while it closes.
+	await link?.close().catch(() => {});
 	if (app && app.exitCode === null) { const gone = new Promise(r => app.once('exit', r)); app.kill(); await Promise.race([gone, new Promise(r => setTimeout(r, 5000))]); }
 	fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }

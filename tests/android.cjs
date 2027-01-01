@@ -10,7 +10,8 @@ const APP = 'md.obsidian', wait = ms => new Promise(r => setTimeout(r, ms));
 	// The first start asks a few questions. Answer them until a vault is open.
 	const answers = [/^app storage/i, /^create( a)? (new )?vault$/i, /without sync|skip|not now|maybe later/i, /^(device|app|internal) storage/i, /^allow file access/i, /^use this folder/i, /^create/i, /^continue/i, /^get started/i];
 	const ready = () => p.evaluate(() => !!window.app?.workspace?.layoutReady).catch(() => false);
-	for (let i = 0; i < 25 && !await ready(); i++) {
+	let before = '';
+	for (let i = 0; i < 15 && !await ready(); i++) {
 		await wait(3000);
 		if (p.isClosed()) p = await find();
 		const seen = await p.evaluate(list => {
@@ -20,7 +21,10 @@ const APP = 'md.obsidian', wait = ms => new Promise(r => setTimeout(r, ms));
 			for (const [source, flags] of list) { const hit = all.find(e => new RegExp(source, flags).test(text(e))); if (hit) { const t = text(hit); hit.click(); return 'pressed: ' + t; } }
 			return 'nothing to press in: ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 400);
 		}, answers.map(r => [r.source, r.flags])).catch(e => 'page changed: ' + e.message.split('\n')[0]);
-		console.log('  ', seen);
+		const native = await phone.shell('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml').then(x => [...x.toString().matchAll(/text="([^"]+)"[^>]*?package="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].filter(m => m[2] !== APP)).catch(() => []);
+		const tap = native.find(m => /^(use this folder|allow)$/i.test(m[1])); if (tap) await phone.shell(`input tap ${(+tap[3] + +tap[5]) / 2 | 0} ${(+tap[4] + +tap[6]) / 2 | 0}`);
+		const now = seen + ' | ' + await p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 500) + ' | ' + [...document.querySelectorAll('input, select')].map(e => `${e.type} "${e.value}" ${e.placeholder}`).join(', ')).catch(() => '') + (native.length ? ' | system: ' + native.map(m => m[1]).join(', ') : '');
+		if (now !== before) console.log('  ', now); before = now;
 	}
 	if (!await ready()) { await shot('stuck'); throw new Error('No vault was opened.'); }
 	console.log('Obsidian for Android', await p.evaluate(() => navigator.userAgent));
