@@ -75,7 +75,7 @@ function cut({ roomW, roomH, ...l }: Plan): MapLayout {
 }
 
 export function checkMapOptions(o: MapOptions): string | null {
-	if (!(o.squares > 0) || !Number.isFinite(o.squares)) return 'Enter how many squares wide the map is.';
+	if (!(o.squares >= 1) || !Number.isFinite(o.squares)) return 'Enter how many squares wide the map is, at least 1.';
 	if (o.squares > 500) return 'A map can be up to 500 squares wide.';
 	if (!(o.squareMm >= 5 && o.squareMm <= 100)) return 'A square can be 5 to 100 mm.';
 	if (!(o.marginMm >= 0 && o.marginMm <= 30)) return 'Margins can be 0 to 30 mm.';

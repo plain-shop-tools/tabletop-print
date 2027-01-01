@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    branches: [main, 'release-*']
+    branches: [main, 'release-*', '!release-check']
     paths-ignore: [tests/android.cjs, .github/workflows/android.yml]
   pull_request:
   workflow_call:

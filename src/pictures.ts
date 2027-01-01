@@ -58,7 +58,9 @@ export function guessGrid(p: Loaded): GridGuess | null {
 /** Saves next to the picture under a free name. */
 export async function savePdf(app: App, near: TFile, name: string, bytes: Uint8Array): Promise<TFile> {
 	const folder = near.parent && near.parent.path !== '/' ? near.parent.path + '/' : '';
+	// Windows and macOS take "Map.pdf" and "MAP.pdf" for the same file.
+	const there = new Set(near.parent?.children.map(f => f.path.toLowerCase()));
 	let path = `${folder}${name}.pdf`;
-	for (let i = 2; app.vault.getAbstractFileByPath(path); i++) path = `${folder}${name} ${i}.pdf`;
+	for (let i = 2; there.has(path.toLowerCase()); i++) path = `${folder}${name} ${i}.pdf`;
 	return app.vault.createBinary(path, bytes.slice().buffer);
 }

@@ -24,13 +24,13 @@ const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 
 
 interface Row extends MiniRow { art: Art; sample: boolean }
 let mode: 'map' | 'minis' = 'map', pro = false, busy = false, problem = '';
-let map: Art | null = null, mapIsSample = false, guess: GridGuess | null = null, squares = 0, skip = new Set<string>(), layout: MapLayout | null = null, mapTurn = 0;
+let map: Art | null = null, guess: GridGuess | null = null, squares = 0, skip = new Set<string>(), layout: MapLayout | null = null, mapTurn = 0;
 let rows: Row[] = [], numbers = true, style: MiniStyle = 'standee';
 
 // --- Maps
 function showMap(art: Art, sample: boolean): void {
 	map?.bitmap.close();
-	map = art; mapIsSample = sample; guess = guessGrid(art); squares = guess?.squares ?? 0; skip.clear();
+	map = art; guess = guessGrid(art); squares = guess?.squares ?? 0; skip.clear();
 	input('squares').value = squares ? String(squares) : ''; input('down').value = squares ? String(otherSide(squares, art.bitmap.width, art.bitmap.height)) : '';
 	$('map-name').textContent = sample ? 'Sample map, or drop your own here' : art.name;
 	refresh();
@@ -152,7 +152,7 @@ function refresh(): void {
 	const { text, ok } = mode === 'map' ? planMap() : countMinis(), button = $<HTMLButtonElement>('save');
 	$('summary').textContent = text; $('problem').textContent = problem;
 	button.disabled = !ok || busy; button.textContent = busy ? 'Saving…' : 'Save PDF';
-	cancelAnimationFrame(waiting); waiting = requestAnimationFrame(paint);
+	cancelAnimationFrame(waiting); waiting = window.requestAnimationFrame(paint);
 }
 
 // --- Files in, PDF out
@@ -207,7 +207,7 @@ async function openSet(file: File): Promise<void> {
 function download(name: string, data: Uint8Array | string, type: string): void {
 	const a = document.createElement('a'), url = URL.createObjectURL(new Blob([typeof data === 'string' ? data : data.slice().buffer], { type }));
 	a.href = url; a.download = name.replace(/[\\/:*?"<>|]/g, ' ').trim(); document.body.append(a); a.click(); a.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 60000);
+	window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 async function save(): Promise<void> {
 	if (busy) return;
@@ -269,7 +269,7 @@ addEventListener('dragover', e => { e.preventDefault(); document.body.classList.
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); void take(Array.from(e.dataTransfer?.files ?? [])); });
 addEventListener('paste', e => { const files = Array.from(e.clipboardData?.files ?? []); if (files.length) void take(files); });
-new ResizeObserver(() => { cancelAnimationFrame(waiting); waiting = requestAnimationFrame(paint); }).observe($('mat'));
+new ResizeObserver(() => { cancelAnimationFrame(waiting); waiting = window.requestAnimationFrame(paint); }).observe($('mat'));
 
 void (async () => {
 	try { pro = await isProKey(saved.key); } catch { /* no key check without https */ }

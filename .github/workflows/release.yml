@@ -10,6 +10,10 @@ permissions:
 jobs:
   files:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
@@ -37,6 +41,11 @@ jobs:
           # A new tag is pushed a moment before its files are there.
           for f in main.js manifest.json styles.css; do curl -sSLf --retry 8 --retry-all-errors --retry-delay 20 -o $f "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$f"; done
           sha256sum *; for f in *; do cmp $f ../$f; done
+      # Signed proof that the downloads were built from this tag. Anyone can check it with "gh attestation verify".
+      - if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: main.js, styles.css, manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: release-files

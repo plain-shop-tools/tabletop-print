@@ -45,7 +45,7 @@ export class MinisModal extends Modal {
 		if (pro && saved.sets.length) {
 			const at = saved.sets.findIndex(s => s.name === this.setName);
 			new Setting(left).setName('Saved sets').addDropdown(d => {
-				d.addOption('', 'Open a set…'); saved.sets.forEach((s, i) => d.addOption(String(i), s.name));
+				d.addOption('', 'Open a set…'); saved.sets.forEach((s, i) => { d.addOption(String(i), s.name); });
 				d.setValue(at < 0 ? '' : String(at)).onChange(v => { if (v) this.openSet(Number(v)); });
 			}).addExtraButton(b => b.setIcon('trash-2').setTooltip('Delete this set').setDisabled(at < 0).onClick(() => { saved.sets.splice(at, 1); this.setName = ''; void this.plugin.store(); this.build(); }));
 		}

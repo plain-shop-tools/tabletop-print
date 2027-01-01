@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2
+
+Fixed
+- Windows and macOS: a map could not be saved when its folder already had a PDF with the same name in other letters, such as "CELLAR - PRINT.pdf" next to "Cellar.png". The plugin now adds a number, as it does for every other name that is taken.
+- A map less than one square wide is refused. Before, a number such as 0.00001 gave an empty page.
+
+For developers
+- New tests: updates from 0.1.0 and 0.2.0, 399 to 501 pages and minis, disk errors, and a window closed or reloaded during a large save.
+- Every release is built again from its tag and compared with the files people download. A signed proof of the build is added.
+
 ## 0.2.1
 
 Fixed
