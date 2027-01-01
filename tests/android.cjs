@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert'), { 
 const APP = 'md.obsidian', wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
 	const [phone] = await _android.devices(); assert(phone, 'no emulator');
-	const shot = async n => fs.writeFileSync(path.join(out, `android-${n}.png`), await phone.screenshot());
+	const shot = async n => phone.screenshot().then(b => fs.writeFileSync(path.join(out, `android-${n}.png`), b)).catch(() => console.log('     no screenshot'));
 	await phone.installApk(process.argv[2]); await phone.shell(`appops set --uid ${APP} MANAGE_EXTERNAL_STORAGE allow`); await phone.shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`);
 	const find = async () => { const w = await phone.webView({ pkg: APP }, { timeout: 120000 }); return w.page(); };
 	let p = await find();
@@ -37,7 +37,8 @@ const APP = 'md.obsidian', wait = ms => new Promise(r => setTimeout(r, ms));
 	const plug = f => p.evaluate(f => { const a = window.app; return a.plugins.plugins['tabletop-print'].printMap(a.vault.getAbstractFileByPath(f)); }, f);
 	const modal = p.locator('.ttp-modal'), sum = () => modal.locator('.ttp-summary').innerText();
 	const save = async f => { await modal.getByRole('button', { name: 'Save PDF' }).evaluate(b => b.click()); await p.waitForFunction(f => window.app.vault.getAbstractFileByPath(f), f, { timeout: 60000 }); const b64 = await p.evaluate(async f => { const b = new Uint8Array(await window.app.vault.adapter.readBinary(f)); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }, f); return PDFDocument.load(Buffer.from(b64, 'base64')); };
-	const step = async (n, f) => { try { await f(); console.log('ok  ', n); } catch (e) { console.log('FAIL', n, e.message.slice(0, 300)); process.exitCode = 1; await shot('fail'); } await p.evaluate(() => document.querySelectorAll('.ttp-modal .modal-close-button, .modal-container .modal-close-button').forEach(b => b.click())); await wait(500); };
+	const step = async (n, f) => { try { await f(); console.log('ok  ', n); } catch (e) { console.log('FAIL', n, e.message.slice(0, 300)); process.exitCode = 1; console.log('     on screen:', JSON.stringify(await p.evaluate(() => ({ notices: [...document.querySelectorAll('.notice')].map(e => e.innerText), windows: [...document.querySelectorAll('.modal')].map(e => [e.className, e.offsetWidth, e.innerText.slice(0, 200)]), files: window.app.vault.getFiles().map(f => f.path), on: [...window.app.plugins.enabledPlugins] })).catch(e => e.message))); await shot('fail'); } await p.evaluate(() => document.querySelectorAll('.ttp-modal .modal-close-button, .modal-container .modal-close-button').forEach(b => b.click())); await wait(500); };
+	p.on('pageerror', e => console.log('     error:', e.message)); p.on('console', m => m.type() === 'error' && console.log('     console:', m.text().slice(0, 300)));
 	p.setDefaultTimeout(20000);
 	await step('map: size from the name, nine pages and a plan', async () => { await plug('maps/crypt 30x20.jpg'); await modal.waitFor(); await wait(1000); await shot('map'); assert.match(await sum(), /^9 pages/); assert(await modal.evaluate(m => [...m.querySelectorAll('input, select:not([aria-hidden]), button, canvas')].every(e => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= 0 && r.right <= innerWidth + 1); })), 'something is wider than the screen'); assert.equal((await save('maps/crypt 30x20 - print.pdf')).getPageCount(), 10); });
 	await step('more than 400 pages refused', async () => { await plug('maps/tower.png'); await modal.waitFor(); await modal.locator('.ttp-squares').first().fill('400'); assert.match(await sum(), /One PDF holds up to 400/); });
