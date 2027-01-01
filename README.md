@@ -27,7 +27,7 @@ Select pictures in the file list, or right-click a folder, and choose **Print as
 
 Map printing is free, with no limit on pages. Paper minis are free for up to 8 in one PDF.
 
-**Pro** is a one-time purchase of US$6. It prints up to 500 minis in one PDF, numbers them, and colors their bases. [Get Pro](https://www.getly.store/store/daniel-studio-my2uqdsc), then paste the key into **Settings → Tabletop Print**.
+**Pro** is a one-time purchase of US$6. It prints up to 500 minis in one PDF, numbers them, and colors their bases. [Get Pro](https://www.getly.store/product/tabletop-print-pro-numbered-paper-minis-from-your-own-token-art-obsidian-plugin-), then paste the key into **Settings → Tabletop Print**.
 
 ## Need your own plugin or tool?
 
