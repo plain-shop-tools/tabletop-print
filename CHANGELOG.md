@@ -11,7 +11,7 @@ Clearer
 
 For developers
 - The tests run on any computer: no fixed paths, test pictures in `tests/images`, and a test key instead of the real one.
-- New checks: page size, scale and measuring line on all five papers, damaged pictures, and the phone layout. They run in Obsidian on Windows and Linux, and in the Android app in an emulator.
+- New checks: page size, scale and measuring line on all five papers, damaged pictures, and the phone layout. They run in Obsidian on Windows, macOS and Linux, and in the Android app in an emulator.
 
 ## 0.2.0
 
