@@ -4,11 +4,11 @@ const APP = 'md.obsidian', wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
 	const [phone] = await _android.devices(); assert(phone, 'no emulator');
 	const shot = async n => fs.writeFileSync(path.join(out, `android-${n}.png`), await phone.screenshot());
-	await phone.installApk(process.argv[2]); await phone.shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`);
+	await phone.installApk(process.argv[2]); await phone.shell(`appops set --uid ${APP} MANAGE_EXTERNAL_STORAGE allow`); await phone.shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`);
 	const find = async () => { const w = await phone.webView({ pkg: APP }, { timeout: 120000 }); return w.page(); };
 	let p = await find();
 	// The first start asks a few questions. Answer them until a vault is open.
-	const answers = [/^create( a)? (new )?vault$/i, /without sync|skip|not now|maybe later/i, /^(device|app|internal) storage/i, /^create/i, /^continue/i, /^get started/i];
+	const answers = [/^app storage/i, /^create( a)? (new )?vault$/i, /without sync|skip|not now|maybe later/i, /^(device|app|internal) storage/i, /^allow file access/i, /^use this folder/i, /^create/i, /^continue/i, /^get started/i];
 	const ready = () => p.evaluate(() => !!window.app?.workspace?.layoutReady).catch(() => false);
 	for (let i = 0; i < 25 && !await ready(); i++) {
 		await wait(3000);
