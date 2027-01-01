@@ -3,6 +3,9 @@ on:
   push:
     branches: [main, 'release-*']
   pull_request:
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 env:
@@ -39,7 +42,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/obsidian"; cd "$RUNNER_TEMP/obsidian"
           case "$RUNNER_OS" in
             Windows) curl -sSLfo setup.exe "$from/Obsidian-$OBSIDIAN.exe"
-              powershell -Command "Start-Process -Wait ./setup.exe /S"
+              # Waits for the installer only: it opens Obsidian at the end.
+              powershell -Command '$p = Start-Process ./setup.exe /S -PassThru; if (-not $p.WaitForExit(240000)) { exit 1 }'
+              sleep 5; taskkill //F //IM Obsidian.exe || true
               program=$(find "$(cygpath "$LOCALAPPDATA")" "/c/Program Files" -name Obsidian.exe -not -path '*/Temp/*' 2>/dev/null | head -1 || true); program=$(cygpath -m "$program") ;;
             macOS) curl -sSLfo app.dmg "$from/Obsidian-$OBSIDIAN.dmg"
               hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disk" app.dmg; cp -R disk/Obsidian.app .; hdiutil detach -quiet disk
