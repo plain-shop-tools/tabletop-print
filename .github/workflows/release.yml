@@ -1,0 +1,49 @@
+# Tests the exact commit of a release and compares the files people download with a fresh build of it.
+# Runs for every new tag, and for the latest release when the branch release-check is pushed.
+name: Release
+on:
+  push:
+    tags: ['*']
+    branches: [release-check]
+permissions:
+  contents: read
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag=$GITHUB_REF_NAME; else tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name); fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit || true
+      - run: npm run build && npm run build:web
+      - name: The downloads are this commit
+        run: |
+          tag=${{ steps.tag.outputs.tag }}; git log -1 --format='%H %D'
+          test "$(node -p "require('./manifest.json').version")" = "$tag"; test "$(node -p "require('./package.json').version")" = "$tag"
+          mkdir -p downloads; cd downloads
+          # A new tag is pushed a moment before its files are there.
+          for f in main.js manifest.json styles.css; do curl -sSLf --retry 8 --retry-all-errors --retry-delay 20 -o $f "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$f"; done
+          sha256sum *; for f in *; do cmp $f ../$f; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: downloads
+          retention-days: 90
+  tests:
+    needs: files
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ needs.files.outputs.tag }}

@@ -4,6 +4,11 @@ on:
     branches: [main, 'release-*']
     paths-ignore: [tests/android.cjs, .github/workflows/android.yml]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: The release to test, with the tests of the branch that asks.
+        type: string
 concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
@@ -24,6 +29,13 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - name: What is tested
+        run: |
+          git log -1 --format='%H %D %s'
+          if [ -n "${{ inputs.ref }}" ]; then git checkout ${{ github.sha }} -- tests; git status --short; fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -56,6 +68,12 @@ jobs:
           ls -l "$program"; echo "PROGRAM=$program" >> "$GITHUB_ENV"
       - name: Plugin in Obsidian
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:obsidian -- "$PROGRAM"
+      - name: Limits, interruptions and files that are already there
+        if: ${{ !cancelled() && env.PROGRAM }}
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} node tests/limits.cjs "$PROGRAM"
+      - name: Update from the older versions
+        if: ${{ !cancelled() && env.PROGRAM }}
+        run: for old in 0.1.0 0.2.0; do ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} node tests/upgrade.cjs "$PROGRAM" $old; done
       - name: Keep the pictures and PDFs
         if: always()
         uses: actions/upload-artifact@v4

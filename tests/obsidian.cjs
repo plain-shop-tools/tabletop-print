@@ -3,13 +3,14 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tabletop-print-')), V = path.join(home, 'vault'), profile = path.join(home, 'profile'), PORT = 9333;
 let app, link;
 
-async function start(program, settings) {
+/** from: the folder with the plugin's files, for tests with an older version. */
+async function start(program, settings, from = root) {
 	if (!program || !fs.existsSync(program)) throw new Error('Give the path to the Obsidian program.');
 	const D = path.join(V, '.obsidian/plugins/tabletop-print');
 	fs.mkdirSync(D, { recursive: true }); fs.mkdirSync(profile, { recursive: true });
-	for (const f of ['manifest.json', 'styles.css']) fs.copyFileSync(path.join(root, f), path.join(D, f));
+	for (const f of ['manifest.json', 'styles.css']) fs.copyFileSync(path.join(from, f), path.join(D, f));
 	// The tests open Pro with a key of their own.
-	fs.writeFileSync(path.join(D, 'main.js'), withTestKey(fs.readFileSync(path.join(root, 'main.js'), 'utf8')));
+	fs.writeFileSync(path.join(D, 'main.js'), withTestKey(fs.readFileSync(path.join(from, 'main.js'), 'utf8')));
 	if (settings) fs.writeFileSync(path.join(D, 'data.json'), JSON.stringify(settings));
 	fs.writeFileSync(path.join(V, 'Test.md'), 'Test vault.\n');
 	fs.writeFileSync(path.join(V, '.obsidian/community-plugins.json'), '["tabletop-print"]');
