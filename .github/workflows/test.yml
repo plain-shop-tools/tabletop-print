@@ -48,7 +48,7 @@ jobs:
               sleep 5; taskkill //F //IM Obsidian.exe || true
               date; for d in "$LOCALAPPDATA/Programs/Obsidian" "$LOCALAPPDATA/Obsidian" "C:/Program Files/Obsidian"; do if [ -f "$d/Obsidian.exe" ]; then program=$(cygpath -m "$d/Obsidian.exe"); fi; done ;;
             macOS) curl -sSLfo app.dmg "$from/Obsidian-$OBSIDIAN.dmg"
-              hdiutil attach -quiet -nobrowse -mountpoint "$PWD/disk" app.dmg; cp -R disk/Obsidian.app .; hdiutil detach -quiet disk
+              ls -l app.dmg; mkdir disk; hdiutil attach -nobrowse -readonly -mountpoint "$PWD/disk" app.dmg | tail -3; ls disk; cp -R disk/Obsidian.app .
               program="$PWD/Obsidian.app/Contents/MacOS/Obsidian" ;;
             Linux) curl -sSLf "$from/obsidian-$OBSIDIAN.tar.gz" | tar xz
               program="$PWD/obsidian-$OBSIDIAN/obsidian" ;;
