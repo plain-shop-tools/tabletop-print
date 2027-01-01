@@ -52,7 +52,7 @@ The plugin makes no network requests, collects nothing and needs no account. The
 - Animated maps and videos are not supported.
 - The size was checked in the PDF file, not on every printer. Print one page and measure its line first.
 - Labels on minis can use Latin letters, digits and punctuation.
-- Tested in Obsidian 1.16.2 on Linux, and in its phone layout on a computer. Not tested yet on Windows, macOS, or a real phone or tablet. If something looks wrong on your device, please open an issue.
+- Tested in Obsidian 1.16.2 on Windows and Linux, and in its phone layout on a computer. Not tested yet on macOS, or a real phone or tablet. If something looks wrong on your device, please open an issue.
 
 ## How it was made
 
