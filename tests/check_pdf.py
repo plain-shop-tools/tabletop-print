@@ -23,3 +23,19 @@ for r in range(rows):
     worst=max(worst,max(d)); 
     if c==0 and r==0: print('diff',[round(x,2) for x in d],'if 1 mm off',[round(x,2) for x in shift])
 print('worst page difference',round(worst,2),'pages used',i,'of',len(pages))
+
+# Measures the printed lines at 20 px to the millimetre: the box on the plan and the ruler on a page.
+subprocess.run(['pdftoppm','-r','508','-gray','-png','-f','1','-l','2','/tmp/tp-pdf/map.pdf','/tmp/tp-pdf/r/big'],check=True)
+plan,page=[Image.open(f).convert('L') for f in sorted(glob.glob('/tmp/tp-pdf/r/big*.png'))]
+def runs(im,box,least):
+  """Longest dark run in each pixel row of the box, in mm."""
+  a=im.crop([round(v*20) for v in box]).point(lambda v:255 if v<128 else 0); w,h=a.size; px=a.load(); best=0
+  for y in range(h):
+    run=0
+    for x in range(w):
+      run=run+1 if px[x,y] else 0; best=max(best,run)
+  return best/20
+box=runs(plan,(10,15,45,70),20); line=runs(page,(5,ph-8,150,ph-4),50)
+print('box on the plan, mm',box,'ruler on a page, mm',line)
+assert abs(box-25.4)<0.35 and abs(line-100)<0.35, 'printed size is wrong'
+assert worst<6, 'a page does not match the map'

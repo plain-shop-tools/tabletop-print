@@ -1,10 +1,10 @@
 // Page and sheet arithmetic. All lengths are millimetres. No DOM, no Obsidian.
 export const INCH = 25.4;
 export type PaperId = 'a4' | 'letter' | 'a3' | 'legal' | 'tabloid';
-export const PAPERS: Record<PaperId, { name: string; w: number; h: number }> = {
-	a4: { name: 'A4', w: 210, h: 297 },
+export const PAPERS: Record<PaperId, { name: string; w: number; h: number; metric?: boolean }> = {
+	a4: { name: 'A4', w: 210, h: 297, metric: true },
 	letter: { name: 'US Letter', w: 215.9, h: 279.4 },
-	a3: { name: 'A3', w: 297, h: 420 },
+	a3: { name: 'A3', w: 297, h: 420, metric: true },
 	legal: { name: 'US Legal', w: 215.9, h: 355.6 },
 	tabloid: { name: 'US Tabloid', w: 279.4, h: 431.8 },
 };
@@ -24,7 +24,7 @@ export interface MapOptions {
 }
 export interface Tile { col: number; row: number; label: string; x: number; y: number; w: number; h: number }
 export interface MapLayout {
-	pageW: number; pageH: number; margin: number;
+	pageW: number; pageH: number; margin: number; metric: boolean;
 	mapW: number; mapH: number;
 	stepX: number; stepY: number; overlap: number;
 	cols: number; rows: number; tiles: Tile[];
@@ -64,7 +64,7 @@ function build(o: MapOptions, aspect: number, landscape: boolean): MapLayout {
 			h: Math.min(rows === 1 ? roomH : stepY + o.overlapMm, mapH - y),
 		});
 	}
-	return { pageW, pageH, margin: o.marginMm, mapW, mapH, stepX, stepY, overlap: o.overlapMm, cols, rows, tiles };
+	return { pageW, pageH, margin: o.marginMm, metric: !!p.metric, mapW, mapH, stepX, stepY, overlap: o.overlapMm, cols, rows, tiles };
 }
 
 export function checkMapOptions(o: MapOptions): string | null {
@@ -97,30 +97,87 @@ export function squaresFromName(name: string, imageW: number, imageH: number): n
 	return null;
 }
 
+/** Says where the count came from and whether it fits the picture. */
+export function countNote(from: 'name' | 'picture' | null, squares: number, imageW: number, imageH: number): string {
+	if (!(squares > 0)) return 'No grid was found in this picture. Count the squares along the top edge or down the side, and type either number.';
+	const down = squares * imageH / imageW, off = Math.max(Math.abs(squares - Math.round(squares)), Math.abs(down - Math.round(down)));
+	if (off > 0.1) return 'Most maps have whole squares both ways. Check the count, unless this map has a border or is cut off.';
+	return from === 'name' ? 'Read from the file name.' : from === 'picture' ? 'Found in the picture. Check it against your map.' : '';
+}
+/** Squares down for squares across, and back with the picture's sides swapped. */
+export const otherSide = (squares: number, side: number, other: number): number => Math.round(squares * other / side * 100) / 100;
+
 export type MiniStyle = 'standee' | 'flat';
-export interface Mini { image: number; squares: number; number: number | null }
+export const MINI_SIZES: [number, string][] = [[0.5, 'Tiny, ½ square'], [1, 'Medium, 1 square'], [2, 'Large, 2'], [3, 'Huge, 3'], [4, 'Gargantuan, 4']];
+export const BASE_COLORS: [string, string][] = [['', 'Plain base'], ['#b3261e', 'Red'], ['#1f4e9e', 'Blue'], ['#1e6b3a', 'Green'], ['#e0a800', 'Yellow'], ['#5b2a86', 'Purple'], ['#222222', 'Black']];
+export const channels = (hex: string): [number, number, number] => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+export const dark = (hex: string): boolean => { const [r, g, b] = channels(hex); return 0.3 * r + 0.59 * g + 0.11 * b < 0.5; };
+export const FREE_MINIS = 8, MOST_MINIS = 500, MOST_COPIES = 99;
+
+/** One line of the list: a picture and how to print it. Label, first number and color belong to Pro. */
+export interface MiniRow { squares: number; copies: number; label: string; first: number; color: string }
+export const newRow = (): MiniRow => ({ squares: 1, copies: 1, label: '', first: 1, color: '' });
+const whole = (v: unknown, low: number, high: number): number => Math.max(low, Math.min(high, Math.floor(Number(v) || 0)));
+/** Makes a row safe to use, whatever a saved set or a form field holds. */
+export function cleanRow(r: Partial<Record<keyof MiniRow, unknown>>): MiniRow {
+	return {
+		squares: MINI_SIZES.some(([n]) => n === r.squares) ? r.squares as number : 1,
+		copies: whole(r.copies, 0, MOST_COPIES), first: whole(r.first ?? 1, 0, 999),
+		label: typeof r.label === 'string' ? r.label.slice(0, 12) : '',
+		color: BASE_COLORS.some(([c]) => c === r.color) ? r.color as string : '',
+	};
+}
+
+export interface Mini { image: number; squares: number; label: string; color: string }
+/** Turns the list into single minis. Without Pro they have no labels and no colors. */
+export function expandMinis(rows: (MiniRow & { image: number })[], numbers: boolean, pro: boolean): Mini[] {
+	const minis: Mini[] = [];
+	for (const r of rows) {
+		const label = pro ? r.label.trim() : '';
+		// The fonts built into every PDF reader hold Latin letters only.
+		if (/[^\x20-\x7e\xa0-\xff]/.test(label)) throw new Error(`The label "${label}" can use Latin letters, digits and punctuation only.`);
+		// One mini with a name of its own, such as Sir Bram, needs no number.
+		const count = pro && numbers && !(label && r.copies === 1 && r.first === 1);
+		for (let i = 0; i < r.copies; i++) minis.push({ image: r.image, squares: r.squares, label: count ? label + String(r.first + i) : label, color: pro ? r.color : '' });
+	}
+	return minis;
+}
 export interface PlacedMini extends Mini { x: number; y: number; w: number; h: number }
 export interface MiniOptions { style: MiniStyle; squareMm: number; paper: PaperId; marginMm: number; gapMm: number; baseMm: number }
+export interface MiniLayout { pageW: number; pageH: number; margin: number; metric: boolean; pages: PlacedMini[][] }
 
 /** Outer size of a mini. A standee is flap + back + front + flap, folded at the top of the art. */
-export function miniSize(m: Mini, o: MiniOptions): { w: number; h: number } {
+export function miniSize(m: { squares: number }, o: MiniOptions): { w: number; h: number } {
 	const s = m.squares * o.squareMm;
 	return o.style === 'flat' ? { w: s, h: s } : { w: s, h: 2 * (s * 1.3 + o.baseMm) };
 }
 
-export function layoutMinis(minis: Mini[], o: MiniOptions): { pageW: number; pageH: number; pages: PlacedMini[][] } {
-	const { w: pageW, h: pageH } = PAPERS[o.paper];
+/** Tallest first, each into the first row of minis that has room for it. */
+function pack(minis: Mini[], o: MiniOptions, pageW: number, pageH: number): PlacedMini[][] | null {
 	const right = pageW - o.marginMm, bottom = pageH - o.marginMm;
 	const sorted = minis.map(m => ({ m, s: miniSize(m, o) })).sort((a, b) => b.s.h - a.s.h);
-	const pages: PlacedMini[][] = [];
-	let page: PlacedMini[] = [], x = o.marginMm, y = o.marginMm, shelf = 0;
+	const pages: PlacedMini[][] = [], shelves: { page: PlacedMini[]; x: number; y: number }[] = [];
+	let y = Infinity;
 	for (const { m, s } of sorted) {
-		if (s.w > right - o.marginMm || s.h > bottom - o.marginMm) throw new Error(`A ${m.squares}-square mini does not fit on ${PAPERS[o.paper].name}. Choose larger paper or flat tokens.`);
-		if (x + s.w > right + 1e-6) { x = o.marginMm; y += shelf + o.gapMm; shelf = 0; }
-		if (y + s.h > bottom + 1e-6) { pages.push(page); page = []; x = o.marginMm; y = o.marginMm; shelf = 0; }
-		page.push({ ...m, x, y, w: s.w, h: s.h });
-		x += s.w + o.gapMm; shelf = Math.max(shelf, s.h);
+		if (s.w > right - o.marginMm + 1e-6 || s.h > bottom - o.marginMm + 1e-6) return null;
+		let shelf = shelves.find(f => f.x + s.w <= right + 1e-6);
+		if (!shelf) {
+			if (y + s.h > bottom + 1e-6) { pages.push([]); y = o.marginMm; }
+			shelf = { page: pages[pages.length - 1], x: o.marginMm, y }; shelves.push(shelf);
+			y += s.h + o.gapMm;
+		}
+		shelf.page.push({ ...m, x: shelf.x, y: shelf.y, w: s.w, h: s.h });
+		shelf.x += s.w + o.gapMm;
 	}
-	if (page.length) pages.push(page);
-	return { pageW, pageH, pages };
+	return pages;
+}
+/** Uses the paper upright or sideways, whichever takes fewer sheets. */
+export function layoutMinis(minis: Mini[], o: MiniOptions): MiniLayout {
+	const { w, h, metric, name } = PAPERS[o.paper], up = pack(minis, o, w, h), side = pack(minis, o, h, w);
+	if (!up && !side) {
+		const big = Math.max(...minis.map(m => m.squares));
+		throw new Error(`A ${big}-square mini does not fit on ${name}. Choose larger paper or flat tokens.`);
+	}
+	const sideways = !up || (side && side.length < up.length);
+	return { pageW: sideways ? h : w, pageH: sideways ? w : h, margin: o.marginMm, metric: !!metric, pages: (sideways ? side : up) as PlacedMini[][] };
 }

@@ -3,7 +3,9 @@ import { detectGrid, isJpeg, jpegOrientation } from '../src/image';
 import { squaresFromName } from '../src/layout';
 import type { Picture } from '../src/pdf';
 
-const LONGEST = 16000, LARGEST = 150e6, PREVIEW = 1600;
+// iPhones and iPads leave a canvas blank above about 16 million pixels.
+const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+const LONGEST = 16000, LARGEST = ios ? 16e6 : 150e6, PREVIEW = 1600;
 export interface Art { name: string; bytes: Uint8Array; bitmap: ImageBitmap; preview: HTMLCanvasElement; thumb: string }
 
 export function canvasOf(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {

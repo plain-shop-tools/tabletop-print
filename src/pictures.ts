@@ -1,11 +1,12 @@
-import { App, TFile } from 'obsidian';
+import { App, Platform, TFile } from 'obsidian';
 import { detectGrid, isJpeg, jpegOrientation } from './image';
 import { squaresFromName } from './layout';
 import type { Picture } from './pdf';
 
 export const PICTURE_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'];
 export const isPicture = (f: unknown): f is TFile => f instanceof TFile && PICTURE_TYPES.includes(f.extension.toLowerCase());
-const LONGEST = 16000, LARGEST = 150e6;
+// iPhones and iPads leave a canvas blank above about 16 million pixels.
+const LONGEST = 16000, LARGEST = Platform.isIosApp ? 16e6 : 150e6;
 
 export interface Loaded { file: TFile; bytes: Uint8Array; bitmap: ImageBitmap }
 export async function load(app: App, file: TFile): Promise<Loaded> {
@@ -17,7 +18,7 @@ export async function load(app: App, file: TFile): Promise<Loaded> {
 	}
 }
 
-function draw(source: ImageBitmap, longest: number): HTMLCanvasElement {
+export function draw(source: ImageBitmap, longest: number): HTMLCanvasElement {
 	const k = Math.min(1, longest / Math.max(source.width, source.height), Math.sqrt(LARGEST / (source.width * source.height)));
 	const canvas = createEl('canvas');
 	canvas.width = Math.max(1, Math.round(source.width * k)); canvas.height = Math.max(1, Math.round(source.height * k));

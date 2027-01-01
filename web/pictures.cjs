@@ -11,8 +11,8 @@ const stand = (n, x, y, w, turn) => `<div style="position:absolute;left:${x}px;t
 	await p.screenshot({ path: out + '/screen-map.png' });
 	const first = await p.locator('#pages canvas').evaluateAll(all => all.slice(0, 3).map(x => x.toDataURL()));
 	await p.getByText('Paper minis', { exact: true }).click(); await p.waitForTimeout(400); await p.screenshot({ path: out + '/screen-minis.png' });
-	await p.fill('#key', KEY); await p.click('#key-form button'); await p.waitForFunction(() => !document.querySelector('#numbers').disabled);
-	await p.locator('#list .set input').first().fill('9'); await p.locator('#list .set input').nth(2).fill('5'); await p.check('#numbers'); await p.selectOption('#color', '#1f4e9e'); await p.waitForTimeout(400);
+	await p.fill('#key', KEY); await p.click('#key-form button'); await p.waitForFunction(() => !document.querySelector('#pro-tools').hidden);
+	await p.locator('#list .set input').first().fill('9'); await p.locator('#list .set input').nth(2).fill('5'); for (const [i, label, color] of [[0, 'Gob', '#1e6b3a'], [1, 'Sir Bram', '#1f4e9e'], [2, 'Bones', '#222222'], [3, 'Ora', '#5b2a86']]) { await p.locator('.extras input[type=text]').nth(i).fill(label); await p.locator('.extras select').nth(i).selectOption(color); } await p.evaluate(() => { document.activeElement.blur(); document.querySelector('.scroll').scrollTop = 0; }); await p.waitForTimeout(400);
 	if ((await p.textContent('body')).includes(KEY)) throw new Error('the key shows'); await p.screenshot({ path: out + '/screen-pro.png' });
 	const q = await b.newPage({ viewport: { width: 630, height: 500 }, deviceScaleFactor: 2 });
 	const lines = 'repeating-linear-gradient(90deg,#6fb3a2 0 1px,transparent 1px 120px),repeating-linear-gradient(#6fb3a2 0 1px,transparent 1px 120px),repeating-linear-gradient(90deg,#2f7567 0 1px,transparent 1px 24px),repeating-linear-gradient(#2f7567 0 1px,transparent 1px 24px),#1c5e52';
